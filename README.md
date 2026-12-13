@@ -1,0 +1,33 @@
+# Gemfall for Hailstone
+
+Gemfall is an original falling-gem puzzle for Hailstone ABI 4. Type `/plugin gems load` in game, then `/gems` to open or hide the board. The menu entry **Gemfall** and `/gemfall` also toggle it.
+
+Move each vertical trio with Left and Right. Up cycles its order. Down drops it onto the outlined cells. Use P to pause or resume, or play entirely with the buttons. Pause to start a new game. Zoning or losing window focus pauses play. Closing the window keeps your board until the plugin unloads.
+
+Match three or more identical shapes horizontally, vertically or diagonally. Each cleared gem earns 10 points, counted once even at an intersection. Gravity can trigger another wave worth double, then triple, and so on. Every 30 clears of individual gems speeds up the fall. Keep the three center spawn cells free. The best score lives for this plugin session.
+
+## Build and install locally
+
+Start with a built Hailstone checkout beside the hailstone-addons folder. The build uses its public SDK and the same Dear ImGui 1.93.0 sources. Override CLIENT or IMGUI with CMake cache paths for a different layout.
+
+```sh
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+cmake --install build --prefix ../../hailstone-client/build/hailstone
+```
+
+The install places the library and dependency notices under `plugins/gems/`. Restart Hailstone if it was running. Servers control plugin permissions. The game uses `commands` and `ui`. Hailstone reserves the unimplemented stock command, so the plugin uses `extend` to redirect only a standalone `/gems` to `/gemfall`. If the server withholds that hook but permits the plugin, use `/gemfall`. No game files or server changes are needed.
+
+## Package a Linux x64 build
+
+```sh
+cmake --install build --prefix build/stage
+../../hailstone-client/tools/make_addon.py --name gems --kind plugin --version 0.1.0 \
+  --caps commands,ui,extend --required-tlos none --suggested-tlos none \
+  --description "Gemfall, a falling-gem puzzle. Open with /gems or /gemfall." \
+  --platform linux-x64=build/stage/plugins/gems --out release
+../../hailstone-client/build/hailstone_sign sign .keys/gems.key release/hailstone-addon.txt
+```
+
+Keep the original private signing key offline and backed up for future versions. Never distribute it with a release.

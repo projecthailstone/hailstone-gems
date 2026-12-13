@@ -1,0 +1,114 @@
+// Exercise the exported callbacks with a fake SDK host and a real, headless ImGui context.
+#include "plugin.cpp"
+#include <cstdio>
+#include <cstdlib>
+#define CHECK(expr)                                                                                               \
+    do {                                                                                                          \
+        if (!(expr)) {                                                                                            \
+            std::fprintf(stderr, "Line %d failed: %s\n", __LINE__, #expr);                                        \
+            std::exit(1);                                                                                         \
+        }                                                                                                         \
+    } while (false)
+
+void rules() {
+    Game g(11);
+    auto original = g.piece;
+    g.cycle();
+    CHECK(g.piece[2] == original[0]);
+    g.cycle();
+    g.cycle();
+    CHECK(g.piece == original);
+    for (int i = 0; i < width; ++i)
+        g.move(-1);
+    CHECK(g.x == 0);
+    g.board[2][1] = 4;
+    g.move(1);
+    CHECK(g.x == 0);
+    g.paused = true;
+    g.tick(3);
+    g.drop();
+    g.cycle();
+    CHECK(g.y == 0 && g.piece == original && g.board[height - 1][0] == 0);
+    g.paused = false;
+    g.tick(g.interval());
+    CHECK(g.y == 1);
+
+    g.restart();
+    g.board[13] = {1, 1, 1, 1, 0, 0, 0};
+    g.board[12][1] = g.board[11][1] = 1;
+    CHECK(g.clear_wave() == 6);
+    CHECK(g.board == Board{});
+    for (int i = 0; i < 3; ++i)
+        g.board[11 + i][i] = g.board[11 + i][6 - i] = 2;
+    CHECK(g.clear_wave() == 6);
+    g.board[13] = {2, 2, 0, 0, 0, 0, 0};
+    g.x = 2;
+    g.piece = {4, 3, 1};
+    g.board[13][2] = 2;
+    g.board[13][3] = g.board[13][4] = 1;
+    CHECK(g.landing() == 10);
+    auto next = g.next;
+    g.drop();
+    CHECK(g.score == 90 && g.chain == 2 && g.cleared == 6);
+    CHECK(g.board[13][2] == 3 && g.board[12][2] == 4 && g.piece == next);
+    g.board = {};
+    for (int r = 3; r < height; ++r) g.board[r][width / 2] = 4 + r % 2;
+    g.piece = {1, 3, 2};
+    g.drop();
+    CHECK(g.over);
+    g.restart();
+    CHECK(g.playing() && g.score == 0 && g.best == 90 && g.board == Board{});
+    const double speed = g.interval();
+    g.cleared = 30;
+    CHECK(g.level() == 2 && g.interval() < speed);
+}
+
+HailstoneCommandFn command{};
+void callbacks() {
+    ImGui::CreateContext();
+    auto &io = ImGui::GetIO();
+    io.IniFilename = nullptr;
+    io.DisplaySize = {1024, 768};
+    io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+    PluginHostApi api{};
+    api.size = sizeof(api);
+    api.abi = HAILSTONE_PLUGIN_ABI;
+    api.add_command = [](void *, const char *name, HailstoneCommandFn fn, void *) {
+        CHECK(std::string_view(name) == "/gemfall");
+        command = fn;
+        return 1;
+    };
+    api.remove_command = [](void *, const char *) { command = nullptr; };
+    api.imgui_context = [](void *) -> void * { return ImGui::GetCurrentContext(); };
+    hailstone_plugin_set_host(&api);
+    InitializePlugin();
+    const auto redirect = hailstone_plugin_hooks()->command_line;
+    CHECK(command && std::string_view(redirect(" /GeMs ")) == "/gemfall");
+    CHECK(!redirect("/gems new") && !redirect("/gemstone") && !redirect("/say /gems") && !redirect(""));
+    command(nullptr, "");
+    auto frame = [] {
+        ImGui::NewFrame();
+        OnUpdateImGui();
+        ImGui::Render();
+    };
+    frame();
+    frame();
+    CHECK(visible && game.playing() && ImGui::GetDrawData()->TotalVtxCount > 0);
+    io.AddKeyEvent(ImGuiKey_LeftArrow, true);
+    frame();
+    CHECK(game.x == width / 2 - 1);
+    io.AddKeyEvent(ImGuiKey_LeftArrow, false);
+    OnBeginZone();
+    frame();
+    CHECK(game.paused);
+    command(nullptr, "");
+    CHECK(!visible);
+    ShutdownPlugin();
+    CHECK(!command && !redirect("/gems"));
+    ImGui::DestroyContext();
+}
+
+int main() {
+    rules();
+    callbacks();
+}
