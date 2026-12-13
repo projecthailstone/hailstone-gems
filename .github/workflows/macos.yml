@@ -35,7 +35,7 @@ jobs:
           strip -x "$lib"
           codesign --force --sign - "$lib"
           codesign --verify --verbose "$lib"
-          lipo -verify_arch arm64 "$lib"
+          lipo "$lib" -verify_arch arm64
           otool -L "$lib"
       - uses: actions/upload-artifact@v4
         with:
