@@ -52,7 +52,8 @@ void rules() {
     CHECK(g.score == 90 && g.chain == 2 && g.cleared == 6);
     CHECK(g.board[13][2] == 3 && g.board[12][2] == 4 && g.piece == next);
     g.board = {};
-    for (int r = 3; r < height; ++r) g.board[r][width / 2] = 4 + r % 2;
+    for (int r = 3; r < height; ++r)
+        g.board[r][width / 2] = 4 + r % 2;
     g.piece = {1, 3, 2};
     g.drop();
     CHECK(g.over);
@@ -64,6 +65,8 @@ void rules() {
 }
 
 HailstoneCommandFn command{};
+HailstoneUiFn showFn{}, drawFn{}, closeFn{};
+double testScale{};
 void callbacks() {
     ImGui::CreateContext();
     auto &io = ImGui::GetIO();
@@ -80,6 +83,21 @@ void callbacks() {
     };
     api.remove_command = [](void *, const char *) { command = nullptr; };
     api.imgui_context = [](void *) -> void * { return ImGui::GetCurrentContext(); };
+    api.add_ui_function = [](void *, const char *name, HailstoneUiFn fn, void *) {
+        std::string_view key(name);
+        if (key == "shown") showFn = fn;
+        if (key == "drawBoard") drawFn = fn;
+        if (key == "closeBoard") closeFn = fn;
+        return 1;
+    };
+    api.out_value = [](void *, HailstoneOut *, const HailstoneValue *v) {
+        CHECK(v->kind == HAILSTONE_BOOL && v->i);
+    };
+    api.arg = [](void *, const HailstoneArgs *, size_t index, HailstoneValue *v) {
+        CHECK(index == 0);
+        *v = {HAILSTONE_FLOAT, 0, testScale, nullptr};
+        return 1;
+    };
     hailstone_plugin_set_host(&api);
     InitializePlugin();
     const auto redirect = hailstone_plugin_hooks()->command_line;
@@ -102,6 +120,35 @@ void callbacks() {
     frame();
     CHECK(game.paused);
     command(nullptr, "");
+    CHECK(!visible);
+    CHECK(showFn && drawFn && closeFn);
+    CHECK(!showFn(nullptr, nullptr, nullptr));
+    command(nullptr, "");
+    io.DisplaySize = {1920, 1080};
+    for (double scale : {0.6, 1., 2.}) {
+        testScale = scale;
+        const auto s = static_cast<float>(scale);
+        ImGui::NewFrame();
+        CHECK(showFn(nullptr, nullptr, nullptr));
+        ImGui::SetNextWindowSize({324 * s, 420 * s});
+        ImGui::Begin("Modern");
+        ImGui::PushFont(nullptr, 16 * s);
+        drawFn(nullptr, nullptr, nullptr);
+        CHECK(boardFrame == ImGui::GetFrameCount());
+        CHECK(ImGui::GetContentRegionAvail().y >= -1);
+        ImGui::PopFont();
+        ImGui::End();
+        OnUpdateImGui();
+        ImGui::Render();
+        CHECK(ImGui::GetIO().MetricsRenderWindows == 1);
+    }
+    game.paused = false;
+    ImGui::NewFrame();
+    CHECK(showFn(nullptr, nullptr, nullptr));
+    OnUpdateImGui();
+    ImGui::Render();
+    CHECK(game.paused && io.MetricsRenderWindows == 0);
+    closeFn(nullptr, nullptr, nullptr);
     CHECK(!visible);
     ShutdownPlugin();
     CHECK(!command && !redirect("/gems"));

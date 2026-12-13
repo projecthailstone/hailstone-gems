@@ -6,6 +6,8 @@ Move each vertical trio with Left and Right. Up cycles its order. Down drops it 
 
 Match three or more identical shapes horizontally, vertically or diagonally. Each cleared gem earns 10 points, counted once even at an intersection. Gravity can trigger another wave worth double, then triple, and so on. Every 30 clears of individual gems speeds up the fall. Keep the three center spawn cells free. The best score lives for this plugin session.
 
+In Modern, right-click the dialog for Scale, Opacity, Fades and reset options. Ctrl+wheel zooms from 60% to 200%. Drag an edge or the corner to resize the board area. Modern remembers the layout per character. Rolling up the dialog pauses play. Other packs use the standalone window.
+
 ## Build and install locally
 
 Start with a built Hailstone checkout beside the hailstone-addons folder. The build uses its public SDK and the same Dear ImGui 1.93.0 sources. Override CLIENT or IMGUI with CMake cache paths for a different layout.
@@ -23,7 +25,7 @@ The install places the library and dependency notices under `plugins/gems/`. Res
 
 ```sh
 cmake --install build --prefix build/stage
-../../hailstone-client/tools/make_addon.py --name gems --kind plugin --version 0.1.0 \
+../../hailstone-client/tools/make_addon.py --name gems --kind plugin --version 0.2.0 \
   --caps commands,ui,extend --required-tlos none --suggested-tlos none \
   --description "Gemfall, a falling-gem puzzle. Open with /gems or /gemfall." \
   --platform linux-x64=build/stage/plugins/gems --out release
