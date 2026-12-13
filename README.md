@@ -19,14 +19,14 @@ ctest --test-dir build --output-on-failure
 cmake --install build --prefix ../../hailstone-client/build/hailstone
 ```
 
-The install places the library and dependency notices under `plugins/gems/`. Restart Hailstone if it was running. Servers control plugin permissions. The game uses `commands` and `ui`. Hailstone reserves the unimplemented stock command, so the plugin uses `extend` to redirect only a standalone `/gems` to `/gemfall`. If the server withholds that hook but permits the plugin, use `/gemfall`. No game files or server changes are needed.
+The install places the library and dependency notices under `plugins/gems/`. Restart Hailstone if it was running. Servers control plugin permissions. The plugin registers both commands directly and uses only `commands` and `ui`. On older clients that reserve `/gems`, use `/gemfall` or the menu. No game files or server changes are needed.
 
 ## Package a Linux x64 build
 
 ```sh
 cmake --install build --prefix build/stage
-../../hailstone-client/tools/make_addon.py --name gems --kind plugin --version 0.2.0 \
-  --caps commands,ui,extend --required-tlos none --suggested-tlos none \
+../../hailstone-client/tools/make_addon.py --name gems --kind plugin --version 0.3.0 \
+  --caps commands,ui --required-tlos none --suggested-tlos none \
   --description "Gemfall, a falling-gem puzzle. Open with /gems or /gemfall." \
   --platform linux-x64=build/stage/plugins/gems --out release
 ../../hailstone-client/build/hailstone_sign sign .keys/gems.key release/hailstone-addon.txt

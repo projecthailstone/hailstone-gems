@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(gems VERSION 0.2.0 LANGUAGES CXX)
+project(gems VERSION 0.3.0 LANGUAGES CXX)
 set(CLIENT "${CMAKE_CURRENT_SOURCE_DIR}/../../hailstone-client" CACHE PATH "Hailstone checkout")
 set(IMGUI "${CLIENT}/build/_deps/imgui-src" CACHE PATH "Client's Dear ImGui sources")
 set(CMAKE_CXX_VISIBILITY_PRESET hidden)

@@ -2,6 +2,7 @@
 #include "plugin.cpp"
 #include <cstdio>
 #include <cstdlib>
+#include <string_view>
 #define CHECK(expr)                                                                                               \
     do {                                                                                                          \
         if (!(expr)) {                                                                                            \
@@ -64,7 +65,9 @@ void rules() {
     CHECK(g.level() == 2 && g.interval() < speed);
 }
 
-HailstoneCommandFn command{};
+HailstoneCommandFn command{}, alias{};
+bool legacyClient{};
+std::string_view menu;
 HailstoneUiFn showFn{}, drawFn{}, closeFn{};
 double testScale{};
 void callbacks() {
@@ -77,11 +80,28 @@ void callbacks() {
     api.size = sizeof(api);
     api.abi = HAILSTONE_PLUGIN_ABI;
     api.add_command = [](void *, const char *name, HailstoneCommandFn fn, void *) {
-        CHECK(std::string_view(name) == "/gemfall");
-        command = fn;
+        if (std::string_view(name) == "/gems") {
+            if (legacyClient) return 0;
+            command = fn;
+        } else {
+            CHECK(std::string_view(name) == "/gemfall");
+            alias = fn;
+        }
         return 1;
     };
-    api.remove_command = [](void *, const char *) { command = nullptr; };
+    api.remove_command = [](void *, const char *name) {
+        if (std::string_view(name) == "/gems") {
+            CHECK(command);
+            command = nullptr;
+        } else {
+            CHECK(std::string_view(name) == "/gemfall" && alias);
+            alias = nullptr;
+        }
+    };
+    api.add_menu = [](void *, const char *, const char *line) {
+        menu = line;
+        return 1;
+    };
     api.imgui_context = [](void *) -> void * { return ImGui::GetCurrentContext(); };
     api.add_ui_function = [](void *, const char *name, HailstoneUiFn fn, void *) {
         std::string_view key(name);
@@ -100,9 +120,7 @@ void callbacks() {
     };
     hailstone_plugin_set_host(&api);
     InitializePlugin();
-    const auto redirect = hailstone_plugin_hooks()->command_line;
-    CHECK(command && std::string_view(redirect(" /GeMs ")) == "/gemfall");
-    CHECK(!redirect("/gems new") && !redirect("/gemstone") && !redirect("/say /gems") && !redirect(""));
+    CHECK(command && command == alias && menu == "/gems");
     command(nullptr, "");
     auto frame = [] {
         ImGui::NewFrame();
@@ -151,7 +169,14 @@ void callbacks() {
     closeFn(nullptr, nullptr, nullptr);
     CHECK(!visible);
     ShutdownPlugin();
-    CHECK(!command && !redirect("/gems"));
+    CHECK(!command && !alias);
+    legacyClient = true;
+    InitializePlugin();
+    CHECK(!command && alias && menu == "/gemfall");
+    alias(nullptr, "");
+    CHECK(visible);
+    ShutdownPlugin();
+    CHECK(!visible && !alias);
     ImGui::DestroyContext();
 }
 

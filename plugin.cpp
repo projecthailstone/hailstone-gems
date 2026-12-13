@@ -3,7 +3,6 @@
 #include <chrono>
 #include <cstdio>
 #include <imgui.h>
-#include <string_view>
 
 static_assert(IMGUI_VERSION_NUM == 19300, "Use Hailstone ABI 4's Dear ImGui 1.93.0");
 HAILSTONE_PLUGIN
@@ -11,7 +10,8 @@ HAILSTONE_PLUGIN
 namespace {
 using namespace gemfall;
 Game game(static_cast<unsigned>(std::chrono::steady_clock::now().time_since_epoch().count()));
-bool visible{}, registered{}, opening{};
+bool visible{}, opening{};
+bool gemsRegistered{}, aliasRegistered{};
 double lastFrame{};
 int modernFrame = -1, boardFrame = -1;
 
@@ -19,19 +19,6 @@ void toggle(void *, const char *) {
     visible = !visible;
     opening = visible;
     lastFrame = 0;
-}
-
-// Hailstone reserves /gems in the stock table. Only redirect the standalone command.
-const char *rewrite(const char *line) {
-    if (!registered || !line) return nullptr;
-    std::string_view word(line);
-    const auto start = word.find_first_not_of(" \t");
-    if (start == word.npos) return nullptr;
-    word = word.substr(start, word.find_last_not_of(" \t") - start + 1);
-    if (word.size() != 5 || word.front() != '/') return nullptr;
-    for (size_t i = 1; i < 5; ++i)
-        if (word[i] != "/gems"[i] && word[i] != "/GEMS"[i]) return nullptr;
-    return "/gemfall";
 }
 
 void jewel(ImDrawList &draw, ImVec2 p, float size, int kind, bool ghost = false) {
@@ -214,21 +201,15 @@ HAILSTONE_API void InitializePlugin() {
         host->add_ui_function(host->host, "drawBoard", drawBoard, nullptr);
         host->add_ui_function(host->host, "closeBoard", closeBoard, nullptr);
     }
-    registered = AddCommand("/gemfall", toggle, nullptr) != 0;
-    if (registered && HAILSTONE_HOST_HAS(host, add_menu)) host->add_menu(host->host, "Gemfall", "/gemfall");
-}
-HAILSTONE_API const HailstoneHooks *hailstone_plugin_hooks() {
-    static const HailstoneHooks hooks = [] {
-        HailstoneHooks table{};
-        table.size = sizeof(table);
-        table.command_line = rewrite;
-        return table;
-    }();
-    return &hooks;
+    gemsRegistered = AddCommand("/gems", toggle, nullptr) != 0;
+    aliasRegistered = AddCommand("/gemfall", toggle, nullptr) != 0;
+    if ((gemsRegistered || aliasRegistered) && HAILSTONE_HOST_HAS(host, add_menu))
+        host->add_menu(host->host, "Gemfall", gemsRegistered ? "/gems" : "/gemfall");
 }
 HAILSTONE_API void ShutdownPlugin() {
-    if (registered) RemoveCommand("/gemfall");
-    visible = registered = false;
+    if (gemsRegistered) RemoveCommand("/gems");
+    if (aliasRegistered) RemoveCommand("/gemfall");
+    visible = gemsRegistered = aliasRegistered = false;
 }
 HAILSTONE_API void OnBeginZone() {
     if (visible) game.paused = true;
