@@ -1,6 +1,12 @@
 # Gemfall for Hailstone
 
-Gemfall is an original falling-gem puzzle for Hailstone ABI 4. Type `/plugin gems load` in game, then `/gems` to open or hide the board. The menu entry **Gemfall** and `/gemfall` also toggle it.
+Gemfall is a falling-gem puzzle for Hailstone 0.7.3-beta or later.
+
+## Install and play
+
+On Hailstone’s login screen open **Add-ons** and choose **gems**, or paste `https://github.com/projecthailstone/hailstone-gems`. In game, type `/plugin gems load` if the plugin is not already loaded.
+
+Open or hide the board with **`/gemfall`** or the **Gemfall** menu entry. **`/gems`** also works on clients that have removed the old command stub.
 
 Move each vertical trio with Left and Right. Up cycles its order. Down drops it onto the outlined cells. Use P to pause or resume, or play entirely with the buttons. Pause to start a new game. Zoning or losing window focus pauses play. Closing the window keeps your board until the plugin unloads.
 

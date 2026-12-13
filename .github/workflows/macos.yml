@@ -1,0 +1,44 @@
+name: Build Gemfall for Apple Silicon
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: plugin
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: projecthailstone/hailstone-client
+          ref: 543fe320693a9eb21a1bcc6f0ad9d0d82e2911e9
+          sparse-checkout: sdk
+          path: client
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ocornut/imgui
+          ref: c1aaac65e896a45f81f47a4d68f9959e0f86c859
+          path: imgui
+          persist-credentials: false
+      - name: Build and test
+        run: |
+          cmake -S plugin -B build -DCMAKE_BUILD_TYPE=Release -DCLIENT="$PWD/client" -DIMGUI="$PWD/imgui" \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=13.3
+          cmake --build build --parallel 4
+          ctest --test-dir build --output-on-failure
+          cmake --install build --prefix stage
+          lib=stage/plugins/gems/gems.dylib
+          strip -x "$lib"
+          codesign --force --sign - "$lib"
+          codesign --verify --verbose "$lib"
+          lipo -verify_arch arm64 "$lib"
+          otool -L "$lib"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gems-macos-arm64
+          path: stage/plugins/gems
+          if-no-files-found: error
