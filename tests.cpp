@@ -181,6 +181,10 @@ void callbacks() {
 }
 
 int main() {
+    CHECK(hailstone_plugin_imgui_compatible(IMGUI_VERSION_NUM, sizeof(ImGuiIO), sizeof(ImGuiStyle),
+                                           sizeof(ImDrawVert), sizeof(ImDrawIdx), sizeof(ImWchar)));
+    CHECK(!hailstone_plugin_imgui_compatible(IMGUI_VERSION_NUM, sizeof(ImGuiIO) + 1, sizeof(ImGuiStyle),
+                                            sizeof(ImDrawVert), sizeof(ImDrawIdx), sizeof(ImWchar)));
     rules();
     callbacks();
 }

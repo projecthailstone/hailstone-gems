@@ -16,7 +16,7 @@ In Modern, right-click the dialog for Scale, Opacity, Fades and reset options. C
 
 ## Build and install locally
 
-Start with a built Hailstone checkout beside the hailstone-addons folder. The build uses its public SDK and the same Dear ImGui 1.93.0 sources. Override CLIENT or IMGUI with CMake cache paths for a different layout.
+Start with a built Hailstone checkout beside the hailstone-addons folder. The build uses its public SDK and the same Dear ImGui 1.93.0 sources. Use the 0.7.8-beta SDK or newer to export the layout check for the shared ImGui context. Override CLIENT or IMGUI with CMake cache paths for a different layout.
 
 ```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -31,7 +31,7 @@ The install places the library and dependency notices under `plugins/gems/`. Res
 
 ```sh
 cmake --install build --prefix build/stage
-../../hailstone-client/tools/make_addon.py --name gems --kind plugin --version 0.3.0 \
+../../hailstone-client/tools/make_addon.py --name gems --kind plugin --version 0.3.1 \
   --caps commands,ui --required-tlos none --suggested-tlos none \
   --description "Gemfall, a falling-gem puzzle. Open with /gems or /gemfall." \
   --platform linux-x64=build/stage/plugins/gems --out release

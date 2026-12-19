@@ -6,6 +6,7 @@
 
 static_assert(IMGUI_VERSION_NUM == 19300, "Use Hailstone ABI 4's Dear ImGui 1.93.0");
 HAILSTONE_PLUGIN
+HAILSTONE_PLUGIN_IMGUI
 
 namespace {
 using namespace gemfall;
